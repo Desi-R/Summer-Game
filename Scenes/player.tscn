@@ -1,0 +1,32 @@
+[gd_scene format=3 uid="uid://dbbi4qwe2t2ee"]
+
+[ext_resource type="Script" uid="uid://dvns26kbc7afy" path="res://Scripts/player.gd" id="1_v0iea"]
+[ext_resource type="Texture2D" uid="uid://bdnlkki3bx8k8" path="res://Assets/knight.png" id="2_cvnsp"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_6t5aa"]
+atlas = ExtResource("2_cvnsp")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_vgqql"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_6t5aa")
+}],
+"loop": true,
+"name": &"default",
+"speed": 5.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_fkybt"]
+size = Vector2(11, 18)
+
+[node name="Player" type="CharacterBody2D" unique_id=1051421986]
+script = ExtResource("1_v0iea")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=2099894889]
+sprite_frames = SubResource("SpriteFrames_vgqql")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1262655030]
+position = Vector2(-0.5, 3)
+shape = SubResource("RectangleShape2D_fkybt")
