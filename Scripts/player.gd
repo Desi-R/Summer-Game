@@ -1,41 +1,170 @@
 extends CharacterBody2D
 
+@export var speed: float = 150
+@export var accelleration: int = 10
+@export var jump_speed: float = -speed * 5/3
+@export var gravity: float = speed * 5
+@export var down_gravity_factor: float = 1.5
+@export var wall_jump_pushback: float = 100
+@export var sprint: float = 1.5
+@export var sneak_speed: float = speed * 2/3
+@export var crouch: bool = false
+@export var is_rolling: bool = false
+@export var slide_speed: float = gravity/3
+@export var roll_speed: float = speed+100
+@onready var animations: AnimatedSprite2D = $AnimatedSprite2D
+@onready var jump_buffer_timer: Timer = $jump_buffer_timer
+@onready var coyote_timer: Timer = $coyote_timer
 
-const SPEED = 100.0
-const JUMP_VELOCITY = -250.0
 
-@onready var animated_sprite_2d: AnimatedSprite2D = $AnimatedSprite2D
+enum State{IDLE, WALK, JUMP, DOWN, CROUCH, SNEAK, ROLL, SPRINT, SLIDE}
+var current_state: State = State.IDLE
 
 func _physics_process(delta: float) -> void:
-	# Add the gravity.
-	if not is_on_floor():
-		velocity += get_gravity() * delta
-
-	# Handle jump.
-	var direction := Input.get_axis("move_left", "move_right")
-	if Input.is_action_just_pressed("jump"):
-		
-		if is_on_floor():
-			velocity.y = JUMP_VELOCITY*2
-		if Input.is_action_pressed("move_right") and is_on_wall():
-			velocity.x = -200
-			velocity.y = JUMP_VELOCITY
-		if Input.is_action_pressed("move_left") and is_on_wall():
-			velocity.x = 200
-			velocity.y = JUMP_VELOCITY
-		
-	# Get the input direction and handle the movement/deceleration.
-	# As good practice, you should replace UI actions with custom gameplay actions.
-	if direction > 0:
-		animated_sprite_2d.flip_h = false
-	elif direction < 0:
-		animated_sprite_2d.flip_h = true
-	
-	if direction:
-		if Input.is_key_pressed(KEY_SHIFT):
-			velocity.x = direction * (SPEED + 50)
-		else:
-			velocity.x = direction * SPEED
-	else:
-		velocity.x = move_toward(velocity.x, 0, SPEED)
+	handle_input()
+	update_animation()
 	move_and_slide()
+	update_movement(delta)
+	update_states()
+
+# When an input is pressed
+func handle_input() -> void:
+	if Input.is_action_just_pressed("jump") and not is_on_wall_only() and crouch == false:
+		jump_buffer_timer.start()
+	
+	var direction = Input.get_axis("move_left", "move_right")
+	
+	if direction == 0:
+		velocity.x = move_toward(velocity.x, 0, accelleration)
+	else:
+		if crouch == true:
+			velocity.x = move_toward(velocity.x, sneak_speed * direction, accelleration)
+		elif Input.is_action_pressed("sprint"):
+			velocity.x = move_toward(velocity.x, speed * direction * sprint, accelleration)
+		else: 
+			velocity.x = move_toward(velocity.x, speed * direction, accelleration)
+	if Input.is_action_just_pressed("jump") and is_on_wall_only() and crouch == false:
+		if Input.is_action_pressed("move_left"):
+			velocity.y = jump_speed
+			current_state = State.JUMP
+			velocity.x += wall_jump_pushback
+		if Input.is_action_pressed("move_right"):
+			velocity.y = jump_speed
+			current_state = State.JUMP
+			velocity.x -= wall_jump_pushback
+	if Input.is_action_just_pressed("crouch"):
+		crouch = !crouch
+		if crouch == true:
+			current_state = State.CROUCH
+
+# Jump and other movements
+func update_movement(delta: float) -> void:
+	
+	var direction = Input.get_axis("move_left", "move_right")
+
+	if (is_on_floor() || coyote_timer.time_left > 0) && jump_buffer_timer.time_left > 0:
+		velocity.y = jump_speed
+		current_state = State.JUMP
+		jump_buffer_timer.stop()
+		coyote_timer.stop()
+	if current_state == State.JUMP:
+		velocity.y += gravity * delta
+	if current_state == State.DOWN:
+		velocity.y += gravity * down_gravity_factor * delta
+	if current_state == State.SLIDE:
+		velocity.y += slide_speed * delta
+	if current_state == State.ROLL:
+		velocity.x = move_toward(velocity.x, roll_speed * direction, accelleration)
+# Updates which state the player is in based on condition
+func update_states() -> void:
+	match current_state:
+		State.IDLE when velocity.x != 0:
+			current_state = State.WALK
+		State.SPRINT:
+			if velocity.x == 0:
+				current_state = State.IDLE
+			if not is_on_floor():
+				current_state = State.DOWN
+				coyote_timer.start()
+			if not Input.is_action_pressed("sprint"):
+				current_state = State.WALK
+		State.WALK:
+			if velocity.x == 0:
+				current_state = State.IDLE
+			if not is_on_floor():
+				current_state = State.DOWN
+				coyote_timer.start()
+			if Input.is_action_pressed("sprint"):
+				current_state = State.SPRINT
+				
+		State.JUMP when velocity.y > 0:
+			current_state = State.DOWN
+		State.SLIDE:
+			if is_on_floor():
+				if velocity.x == 0: 
+					current_state = State.IDLE
+				else:
+					current_state = State.WALK
+			else: 
+				if not is_on_wall():
+					current_state = State.DOWN
+		State.DOWN:
+			if is_on_floor():	
+				if velocity.x == 0: 
+					current_state = State.IDLE
+				elif velocity.x > speed - 20:
+					current_state = State.ROLL
+					is_rolling = true
+				else:
+					current_state = State.WALK
+				if crouch == true:
+					current_state = State.CROUCH
+			elif (Input.is_action_pressed("move_left") or Input.is_action_pressed("move_right")) and is_on_wall_only():
+				current_state = State.SLIDE
+		State.CROUCH:
+			if is_on_floor():
+				if velocity.x == 0:
+					current_state = State.CROUCH
+				if crouch == false:
+					if velocity.x == 0:
+						current_state = State.IDLE
+					else:
+						current_state = State.WALK
+			if not is_on_floor():
+				current_state = State.DOWN
+			
+		State.SNEAK:
+			if velocity.x != 0:
+				current_state = State.SNEAK
+			if not is_on_floor():
+				current_state = State.DOWN
+			if crouch == true:
+				if velocity.x == 0:
+					current_state = State.IDLE
+				else:
+					current_state = State.WALK
+		State.ROLL when is_rolling == false:
+			if velocity.x == 0:
+				current_state = State.IDLE
+			else:
+				current_state = State.WALK
+# Update condition based on state
+func update_animation()-> void:
+	if velocity.x != 0:
+		animations.scale.x = sign(velocity.x)
+
+	match current_state:
+		State.IDLE: animations.play("idle")
+		State.WALK: animations.play("walk")
+		State.JUMP: animations.play("jump")
+		State.DOWN: animations.play("down")
+		State.CROUCH: animations.play("crouch")
+		State.SNEAK: animations.play("sneak")
+		State.SPRINT: animations.play("sprint")
+		State.ROLL: animations.play("roll")
+		State.SLIDE: animations.play("slide")
+
+
+func _on_animated_sprite_2d_animation_finished() -> void:
+	if animations.name == "roll":
+		is_rolling = false # Replace with function body.

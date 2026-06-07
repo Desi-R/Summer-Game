@@ -30,3 +30,10 @@ sprite_frames = SubResource("SpriteFrames_vgqql")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1262655030]
 position = Vector2(-0.5, 3)
 shape = SubResource("RectangleShape2D_fkybt")
+
+[node name="jump_buffer_timer" type="Timer" parent="." unique_id=87153815]
+wait_time = 0.15
+one_shot = true
+
+[node name="coyote_timer" type="Timer" parent="." unique_id=1312292388]
+one_shot = true
