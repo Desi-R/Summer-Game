@@ -1,5 +1,6 @@
 extends CharacterBody2D
 
+# Exported variables to allow editing in inspector
 @export var speed: float = 150
 @export var accelleration: int = 10
 @export var jump_speed: float = -speed * 5/3
@@ -9,18 +10,24 @@ extends CharacterBody2D
 @export var sprint: float = 1.5
 @export var sneak_speed: float = speed * 2/3
 @export var crouch: bool = false
-@export var is_rolling: bool = false
 @export var slide_speed: float = gravity/3
 @export var roll_speed: float = speed+100
+
+# Reference nodes
 @onready var animations: AnimatedSprite2D = $AnimatedSprite2D
 @onready var jump_buffer_timer: Timer = $jump_buffer_timer
 @onready var coyote_timer: Timer = $coyote_timer
 
-
+# other local variables
+var is_rolling: bool = false
 enum State{IDLE, WALK, JUMP, DOWN, CROUCH, SNEAK, ROLL, SPRINT, SLIDE}
 var current_state: State = State.IDLE
 
+
 func _physics_process(delta: float) -> void:
+	"""
+	Physics process function that runs at 60 fps for physics related calculations
+	"""
 	handle_input()
 	update_animation()
 	move_and_slide()
@@ -32,6 +39,7 @@ func handle_input() -> void:
 	if Input.is_action_just_pressed("jump") and not is_on_wall_only() and crouch == false:
 		jump_buffer_timer.start()
 	
+	# sets direction var [-1,0,1] for left, none, and right respectively
 	var direction = Input.get_axis("move_left", "move_right")
 	
 	if direction == 0:
