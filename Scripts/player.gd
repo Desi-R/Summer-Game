@@ -17,6 +17,8 @@ extends CharacterBody2D
 @onready var animations: AnimatedSprite2D = $AnimatedSprite2D
 @onready var jump_buffer_timer: Timer = $jump_buffer_timer
 @onready var coyote_timer: Timer = $coyote_timer
+@onready var ray_cast_right: RayCast2D = $RayCastRight
+@onready var ray_cast_left: RayCast2D = $RayCastLeft
 
 # other local variables
 var is_rolling: bool = false
@@ -52,11 +54,11 @@ func handle_input() -> void:
 		else: 
 			velocity.x = move_toward(velocity.x, speed * direction, accelleration)
 	if Input.is_action_just_pressed("jump") and is_on_wall_only() and crouch == false:
-		if Input.is_action_pressed("move_left"):
+		if ray_cast_left.is_colliding():
 			velocity.y = jump_speed
 			current_state = State.JUMP
 			velocity.x += wall_jump_pushback
-		if Input.is_action_pressed("move_right"):
+		if ray_cast_right.is_colliding():
 			velocity.y = jump_speed
 			current_state = State.JUMP
 			velocity.x -= wall_jump_pushback

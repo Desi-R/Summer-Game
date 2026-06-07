@@ -201,7 +201,7 @@ animations = [{
 "texture": SubResource("AtlasTexture_xwi16")
 }],
 "loop": true,
-"name": &"crouching",
+"name": &"crouch",
 "speed": 2.0
 }, {
 "frames": [{
@@ -250,7 +250,7 @@ animations = [{
 "texture": SubResource("AtlasTexture_8eeqe")
 }],
 "loop": false,
-"name": &"rolling",
+"name": &"roll",
 "speed": 10.0
 }, {
 "frames": [{
@@ -303,7 +303,7 @@ animations = [{
 "texture": SubResource("AtlasTexture_wpjfl")
 }],
 "loop": true,
-"name": &"running",
+"name": &"run",
 "speed": 10.0
 }, {
 "frames": [{
@@ -356,24 +356,22 @@ animations = [{
 "texture": SubResource("AtlasTexture_qpa8y")
 }],
 "loop": true,
-"name": &"walking",
+"name": &"walk",
 "speed": 5.0
 }]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_fkybt"]
-size = Vector2(11, 18)
+size = Vector2(11, 14)
 
 [node name="Player" type="CharacterBody2D" unique_id=1051421986]
 script = ExtResource("1_v0iea")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=2099894889]
 sprite_frames = SubResource("SpriteFrames_vgqql")
-animation = &"crouching"
-frame = 1
-frame_progress = 0.95016706
+animation = &"idle"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1262655030]
-position = Vector2(-0.5, 3)
+position = Vector2(-0.5, 5)
 shape = SubResource("RectangleShape2D_fkybt")
 
 [node name="jump_buffer_timer" type="Timer" parent="." unique_id=87153815]
@@ -382,3 +380,11 @@ one_shot = true
 
 [node name="coyote_timer" type="Timer" parent="." unique_id=1312292388]
 one_shot = true
+
+[node name="RayCastRight" type="RayCast2D" parent="." unique_id=246077644]
+position = Vector2(0, 5)
+target_position = Vector2(7, 0)
+
+[node name="RayCastLeft" type="RayCast2D" parent="." unique_id=1287532298]
+position = Vector2(0, 5)
+target_position = Vector2(-7, 0)
