@@ -3,15 +3,11 @@ extends CharacterBody2D
 # Exported variables to allow editing in inspector
 @export var speed: float = 150
 @export var accelleration: int = 10
-@export var jump_speed: float = -speed * 5/3
-@export var gravity: float = speed * 5
-@export var down_gravity_factor: float = 1.5
+@export var FALLING_gravity_factor: float = 1.5
 @export var wall_jump_pushback: float = 100
 @export var sprint: float = 1.5
-@export var sneak_speed: float = speed * 2/3
 @export var crouch: bool = false
-@export var slide_speed: float = gravity/3
-@export var roll_speed: float = speed+100
+
 
 # Reference nodes
 @onready var animations: AnimatedSprite2D = $AnimatedSprite2D
@@ -22,9 +18,13 @@ extends CharacterBody2D
 
 # other local variables
 var is_rolling: bool = false
-enum State{IDLE, WALK, JUMP, DOWN, CROUCH, SNEAK, ROLL, SPRINT, SLIDE}
+enum State{IDLE, WALK, JUMP, FALLING, CROUCH, SNEAK, ROLL, SPRINT, SLIDE}
 var current_state: State = State.IDLE
-
+var slide_speed: float = gravity/3
+var roll_speed: float = speed+100
+var jump_speed: float = -speed * 5/3
+var gravity: float = speed * 5
+var sneak_speed: float = speed * 2/3
 
 func _physics_process(delta: float) -> void:
 	"""
@@ -79,8 +79,8 @@ func update_movement(delta: float) -> void:
 		coyote_timer.stop()
 	if current_state == State.JUMP:
 		velocity.y += gravity * delta
-	if current_state == State.DOWN:
-		velocity.y += gravity * down_gravity_factor * delta
+	if current_state == State.FALLING:
+		velocity.y += gravity * FALLING_gravity_factor * delta
 	if current_state == State.SLIDE:
 		velocity.y += slide_speed * delta
 	if current_state == State.ROLL:
@@ -94,7 +94,7 @@ func update_states() -> void:
 			if velocity.x == 0:
 				current_state = State.IDLE
 			if not is_on_floor():
-				current_state = State.DOWN
+				current_state = State.FALLING
 				coyote_timer.start()
 			if not Input.is_action_pressed("sprint"):
 				current_state = State.WALK
@@ -102,13 +102,13 @@ func update_states() -> void:
 			if velocity.x == 0:
 				current_state = State.IDLE
 			if not is_on_floor():
-				current_state = State.DOWN
+				current_state = State.FALLING
 				coyote_timer.start()
 			if Input.is_action_pressed("sprint"):
 				current_state = State.SPRINT
 				
 		State.JUMP when velocity.y > 0:
-			current_state = State.DOWN
+			current_state = State.FALLING
 		State.SLIDE:
 			if is_on_floor():
 				if velocity.x == 0: 
@@ -117,8 +117,8 @@ func update_states() -> void:
 					current_state = State.WALK
 			else: 
 				if not is_on_wall():
-					current_state = State.DOWN
-		State.DOWN:
+					current_state = State.FALLING
+		State.FALLING:
 			if is_on_floor():	
 				if velocity.x == 0: 
 					current_state = State.IDLE
@@ -141,13 +141,13 @@ func update_states() -> void:
 					else:
 						current_state = State.WALK
 			if not is_on_floor():
-				current_state = State.DOWN
+				current_state = State.FALLING
 			
 		State.SNEAK:
 			if velocity.x != 0:
 				current_state = State.SNEAK
 			if not is_on_floor():
-				current_state = State.DOWN
+				current_state = State.FALLING
 			if crouch == true:
 				if velocity.x == 0:
 					current_state = State.IDLE
@@ -167,12 +167,12 @@ func update_animation()-> void:
 		State.IDLE: animations.play("idle")
 		State.WALK: animations.play("walk")
 		State.JUMP: animations.play("jump")
-		State.DOWN: animations.play("down")
+		State.FALLING: animations.play("falling")
 		State.CROUCH: animations.play("crouch")
 		State.SNEAK: animations.play("sneak")
 		State.SPRINT: animations.play("sprint")
 		State.ROLL: animations.play("roll")
-		State.SLIDE: animations.play("slide")
+		State.SLIDE: animations.play("slide")# slide down wall
 
 
 func _on_animated_sprite_2d_animation_finished() -> void:

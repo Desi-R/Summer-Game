@@ -143,6 +143,10 @@ region = Rect2(192, 96, 32, 32)
 atlas = ExtResource("2_cvnsp")
 region = Rect2(224, 96, 32, 32)
 
+[sub_resource type="AtlasTexture" id="AtlasTexture_ie7r7"]
+atlas = ExtResource("2_cvnsp")
+region = Rect2(224, 64, 32, 32)
+
 [sub_resource type="AtlasTexture" id="AtlasTexture_bi64h"]
 atlas = ExtResource("2_cvnsp")
 region = Rect2(0, 64, 32, 32)
@@ -231,7 +235,7 @@ animations = [{
 "texture": SubResource("AtlasTexture_e6mvm")
 }],
 "loop": false,
-"name": &"down",
+"name": &"falling",
 "speed": 10.0
 }, {
 "frames": [{
@@ -346,6 +350,14 @@ animations = [{
 }, {
 "frames": [{
 "duration": 1.0,
+"texture": SubResource("AtlasTexture_ie7r7")
+}],
+"loop": false,
+"name": &"slide",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
 "texture": SubResource("AtlasTexture_bi64h")
 }, {
 "duration": 1.0,
@@ -406,7 +418,7 @@ script = ExtResource("1_v0iea")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=2099894889]
 sprite_frames = SubResource("SpriteFrames_vgqql")
-animation = &"down"
+animation = &"falling"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1262655030]
 position = Vector2(-0.5, 5)
